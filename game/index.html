@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seedfall Vale</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #101820; }
+  body { font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #f4f1e6; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #stats { position: absolute; top: 18px; left: 18px; display: flex; gap: 10px; align-items: flex-start; }
+  .stat {
+    background: rgba(15, 26, 30, 0.74); border: 1px solid rgba(255, 246, 210, 0.22);
+    border-radius: 10px; padding: 8px 13px; min-width: 76px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+  .stat .label { display: block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #a9c6b0; }
+  .stat .value { display: block; font-size: 22px; font-weight: 700; line-height: 1.15; color: #fff6d2; }
+  #clock .value { color: #ffd98a; }
+  #warn {
+    position: absolute; top: 96px; left: 18px; font-size: 12px; letter-spacing: 0.03em;
+    color: #cfe6c4; background: rgba(18, 32, 22, 0.74); border: 1px solid rgba(160, 210, 150, 0.26);
+    border-radius: 8px; padding: 6px 10px; max-width: 280px;
+  }
+  #warn.danger { color: #ffc0b8; background: rgba(38, 16, 18, 0.78); border-color: rgba(255, 150, 140, 0.36); }
+
+  #crosshair {
+    position: absolute; left: 50%; top: 50%; width: 20px; height: 20px;
+    margin: -10px 0 0 -10px; border: 2px solid rgba(255, 250, 230, 0.8);
+    border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35) inset;
+  }
+  #crosshair::after { content: ""; position: absolute; left: 8px; top: 8px; width: 4px; height: 4px; margin: -2px; background: #fff6d2; border-radius: 50%; }
+
+  #bar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 8px; }
+  .slot {
+    width: 68px; height: 68px; border-radius: 10px; background: rgba(15, 26, 30, 0.74);
+    border: 2px solid rgba(255, 246, 210, 0.18); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: #d9e6d6;
+    position: relative;
+  }
+  .slot.active { border-color: #ffd98a; background: rgba(64, 80, 46, 0.9); }
+  .swatch { width: 26px; height: 26px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, 0.35); }
+  .slot .key { position: absolute; top: 3px; left: 6px; font-size: 9px; opacity: 0.6; }
+  .slot .count { position: absolute; bottom: 2px; right: 6px; font-size: 11px; font-weight: 700; color: #ffd98a; }
+
+  #hint { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); font-size: 12px; letter-spacing: 0.04em; color: rgba(244, 241, 230, 0.75); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+
+  #toast {
+    position: absolute; left: 50%; bottom: 130px; transform: translateX(-50%);
+    font-size: 15px; font-weight: 700; color: #ffe9b6; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    opacity: 0; transition: opacity 220ms ease;
+  }
+  #toast.show { opacity: 1; }
+
+  #resume {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: rgba(12, 22, 26, 0.86); border: 1px solid rgba(255, 246, 210, 0.3);
+    border-radius: 12px; padding: 12px 20px; font-size: 14px; color: #f4f1e6;
+  }
+
+  .panel {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 12px; text-align: center; padding: 24px;
+    background: radial-gradient(circle at 50% 36%, rgba(12, 26, 28, 0.28), rgba(6, 10, 16, 0.86) 72%);
+  }
+  .panel h1 { margin: 0; font-size: clamp(44px, 8vw, 96px); line-height: 0.95; letter-spacing: 0.01em; color: #fff3cf; text-shadow: 0 8px 34px rgba(0, 0, 0, 0.6); }
+  .panel h2 { margin: 0; font-size: 13px; letter-spacing: 0.32em; text-transform: uppercase; color: #9fd2b4; }
+  .panel p { margin: 0; max-width: 580px; line-height: 1.55; color: #dfe8dc; font-size: 15px; }
+  .panel .keys { font-size: 13px; color: #a9c6b0; }
+  .panel .lead { font-size: 17px; color: #eef3e8; }
+  button.start, button.restart {
+    margin-top: 8px; padding: 14px 46px; font-family: inherit; font-size: 20px; font-weight: 700;
+    letter-spacing: 0.06em; color: #18240f; background: #ffd98a; border: none; border-radius: 999px;
+    cursor: pointer; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  }
+  button.start:hover, button.restart:hover { background: #ffe9b6; }
+  button.start:focus-visible, button.restart:focus-visible { outline: 3px solid #9fd2b4; outline-offset: 3px; }
+  .panel small { color: #86a293; font-size: 12px; letter-spacing: 0.04em; }
+  .scorecard {
+    display: flex; gap: 26px; margin: 6px 0 2px; background: rgba(10, 20, 24, 0.6);
+    border: 1px solid rgba(255, 246, 210, 0.18); border-radius: 14px; padding: 14px 26px;
+  }
+  .scorecard div { display: flex; flex-direction: column; gap: 2px; }
+  .scorecard span:first-child { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #a9c6b0; }
+  .scorecard span:last-child { font-size: 24px; font-weight: 700; color: #fff6d2; }
+  #night h1 { color: #dbe9ff; }
+  #night { background: radial-gradient(circle at 50% 30%, rgba(26, 36, 60, 0.7), rgba(5, 8, 16, 0.95)); }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Seedfall Vale: a floating voxel island where broken blocks drop seeds that grow a garden before the frost"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="stats">
+    <div class="stat"><span class="label">Seeds</span><span class="value" id="seeds">0</span></div>
+    <div class="stat"><span class="label">Placed</span><span class="value" id="placed">0</span></div>
+    <div class="stat"><span class="label">Garden</span><span class="value" id="value">0</span></div>
+    <div class="stat" id="clock"><span class="label">Until frost</span><span class="value" id="time">3:00</span></div>
+  </div>
+  <div id="warn" class="hidden"></div>
+  <div id="crosshair"></div>
+  <div id="toast"></div>
+  <div id="resume" class="hidden">Click to look around</div>
+  <div id="bar"></div>
+  <div id="hint">LMB break &middot; RMB build or plant &middot; 1-4 choose</div>
+</div>
+
+<div id="title" class="panel">
+  <h2>a floating garden</h2>
+  <h1>Seedfall Vale</h1>
+  <p class="lead">Break the island and it gives you seeds. Plant them in soil and they grow into blocks, trees and blooms &mdash; but the frost comes in three minutes, and only a garden sheltered by leaves survives it.</p>
+  <button class="start" id="start">Start</button>
+  <p class="keys">WASD move &middot; mouse look &middot; LMB break &middot; RMB build or plant &middot; 1-4 hotbar</p>
+  <small id="best-title"></small>
+</div>
+
+<div id="night" class="panel hidden">
+  <h2>the frost came</h2>
+  <h1 id="final-score">0</h1>
+  <p class="lead" id="final-word">Your garden's value when night fell.</p>
+  <div class="scorecard">
+    <div><span>Trees</span><span id="final-trees">0</span></div>
+    <div><span>Blooms sheltered</span><span id="final-sheltered">0</span></div>
+    <div><span>Blooms withered</span><span id="final-withered">0</span></div>
+    <div><span>Blocks placed</span><span id="final-placed">0</span></div>
+  </div>
+  <button class="restart" id="restart">Plant again</button>
+  <small id="best-night"></small>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
