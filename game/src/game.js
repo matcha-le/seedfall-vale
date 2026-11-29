@@ -1,14 +1,32 @@
 // The rules of the vale in one place: the island, the player, what a click does, what a seed grows
 // into, and how the day ends. Rendering, sound and the DOM are somebody else's job.
-import { AIR, BLOOM, BLOCKS, DAY_SECONDS, FROST, HOTBAR, REACH, SPRIG, START_SEEDS, STONE } from './config.js';
+import {
+  AIR,
+  BLOOM,
+  BLOCKS,
+  BUSH,
+  DAY_SECONDS,
+  FROST,
+  HOTBAR,
+  LEAFY,
+  NIGHTBLOOM,
+  REACH,
+  SHOOT,
+  SPRIG,
+  START_SEEDS,
+  STONE,
+} from './config.js';
 import { createGarden } from './garden.js';
-import { createPlayer, eyeOf, lookDirection, spawnPoint, stepPlayer } from './player.js';
+import { createPlayer, eyeOf, lookDirection, resetBody, spawnPoint, stepPlayer } from './player.js';
 import { pickVoxel } from './raycast.js';
 import { createWorld } from './world.js';
 
 export const MODE_TITLE = 'title';
 export const MODE_PLAY = 'play';
 export const MODE_NIGHT = 'night';
+
+/** Every block a plant can rest on: broken, it comes away with the block under it. */
+const PLANTS = new Set([SPRIG, SHOOT, LEAFY, BLOOM, NIGHTBLOOM, BUSH, FROST]);
 
 export function createGame(random) {
   const world = createWorld(random);
@@ -25,6 +43,7 @@ export function createGame(random) {
     score: 0,
     value: 0,
     trees: 0,
+    bushes: 0,
     blooms: 0,
     sheltered: 0,
     atRisk: 0,
@@ -53,8 +72,7 @@ export function createGame(random) {
     const seeds = got === STONE ? 2 : 1;
     run.seeds += seeds;
     // A plant resting on the broken block comes away with it.
-    const above = world.get(x, y + 1, z);
-    if (above === SPRIG || above === BLOOM || above === FROST) world.set(x, y + 1, z, AIR);
+    if (PLANTS.has(world.get(x, y + 1, z))) world.set(x, y + 1, z, AIR);
     dirty = true;
     return seeds;
   }
@@ -73,6 +91,7 @@ export function createGame(random) {
         return false;
       }
       run.seeds -= 1;
+      run.message = 'Planted: watch it climb';
     } else if (!world.place(target.place.x, target.place.y, target.place.z, slot.block)) {
       run.message = 'That cell is taken';
       return false;
@@ -85,13 +104,14 @@ export function createGame(random) {
 
   /** Bring the summary numbers up to date, and let the frost fall when the day runs out. */
   function settle() {
-    const garden_ = garden.survey();
-    run.trees = garden_.trees;
-    run.blooms = garden_.blooms;
-    run.sheltered = garden_.sheltered;
-    run.atRisk = garden_.atRisk;
-    run.growing = garden_.growing;
-    run.value = garden_.value;
+    const survey = garden.survey();
+    run.trees = survey.trees;
+    run.bushes = survey.bushes;
+    run.blooms = survey.blooms;
+    run.sheltered = survey.sheltered;
+    run.atRisk = survey.atRisk;
+    run.growing = survey.growing;
+    run.value = survey.value;
   }
 
   function begin() {
@@ -118,6 +138,7 @@ export function createGame(random) {
       run.score = final.value;
       run.value = final.value;
       run.trees = final.trees;
+      run.bushes = final.bushes;
       run.blooms = final.blooms;
       run.sheltered = final.sheltered;
       run.withered = final.withered;
@@ -134,15 +155,7 @@ export function createGame(random) {
     spawn.x = next.x;
     spawn.y = next.y;
     spawn.z = next.z;
-    player.x = next.x;
-    player.y = next.y;
-    player.z = next.z;
-    player.vx = 0;
-    player.vy = 0;
-    player.vz = 0;
-    player.yaw = next.yaw;
-    player.pitch = 0;
-    player.onGround = false;
+    resetBody(player, next);
     run.seeds = START_SEEDS;
     run.placed = 0;
     run.time = DAY_SECONDS;
@@ -150,6 +163,7 @@ export function createGame(random) {
     run.message = '';
     run.score = 0;
     run.withered = 0;
+    run.bushes = 0;
     run.mode = MODE_PLAY;
     settle();
     dirty = true;

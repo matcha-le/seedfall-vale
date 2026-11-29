@@ -10,23 +10,41 @@
   body { font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #f4f1e6; }
   #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   .hidden { display: none !important; }
+  .shot * { animation: none !important; transition: none !important; }
 
-  #hud { position: fixed; inset: 0; pointer-events: none; }
-  #stats { position: absolute; top: 18px; left: 18px; display: flex; gap: 10px; align-items: flex-start; }
+  /* ---------------------------------------------------------------- in-game HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+
+  #goal {
+    position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 26, 30, 0.78); border: 1px solid rgba(255, 246, 210, 0.28);
+    border-radius: 999px; padding: 7px 20px; font-size: 13px; letter-spacing: 0.04em;
+    color: #ffeec2; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  }
+  #goal b { color: #a8f0b6; letter-spacing: 0.12em; font-size: 11px; margin-right: 8px; text-transform: uppercase; }
+
+  #stats { position: absolute; top: 18px; left: 18px; display: flex; gap: 10px; align-items: stretch; }
   .stat {
-    background: rgba(15, 26, 30, 0.74); border: 1px solid rgba(255, 246, 210, 0.22);
-    border-radius: 10px; padding: 8px 13px; min-width: 76px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    background: rgba(12, 22, 26, 0.78); border: 1px solid rgba(255, 246, 210, 0.22);
+    border-radius: 12px; padding: 8px 15px 9px; min-width: 84px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
   }
-  .stat .label { display: block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #a9c6b0; }
-  .stat .value { display: block; font-size: 22px; font-weight: 700; line-height: 1.15; color: #fff6d2; }
-  #clock .value { color: #ffd98a; }
+  .stat .label { display: block; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: #a9c6b0; }
+  .stat .value { display: block; font-size: 27px; font-weight: 700; line-height: 1.15; color: #fff6d2; font-variant-numeric: tabular-nums; }
+  .stat.garden { min-width: 118px; border-color: rgba(255, 220, 140, 0.45); }
+  .stat.garden .value { color: #ffd98a; font-size: 31px; }
+  .stat .sub { display: block; font-size: 10px; letter-spacing: 0.03em; color: #9fc0aa; margin-top: 1px; }
+  #clock .value { color: #bfe9ff; }
+  #clock.urgent { border-color: rgba(150, 210, 255, 0.7); background: rgba(20, 36, 52, 0.86); }
+  #clock.urgent .value { color: #9ce4ff; animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.5; } }
+
   #warn {
-    position: absolute; top: 96px; left: 18px; font-size: 12px; letter-spacing: 0.03em;
-    color: #cfe6c4; background: rgba(18, 32, 22, 0.74); border: 1px solid rgba(160, 210, 150, 0.26);
-    border-radius: 8px; padding: 6px 10px; max-width: 280px;
+    position: absolute; top: 112px; left: 18px; font-size: 12.5px; letter-spacing: 0.03em;
+    color: #d7efc9; background: rgba(18, 32, 22, 0.8); border: 1px solid rgba(160, 210, 150, 0.3);
+    border-radius: 9px; padding: 7px 12px; max-width: 330px;
   }
-  #warn.danger { color: #ffc0b8; background: rgba(38, 16, 18, 0.78); border-color: rgba(255, 150, 140, 0.36); }
+  #warn.danger { color: #ffc9c1; background: rgba(44, 16, 18, 0.84); border-color: rgba(255, 150, 140, 0.45); }
 
   #crosshair {
     position: absolute; left: 50%; top: 50%; width: 20px; height: 20px;
@@ -35,71 +53,121 @@
   }
   #crosshair::after { content: ""; position: absolute; left: 8px; top: 8px; width: 4px; height: 4px; margin: -2px; background: #fff6d2; border-radius: 50%; }
 
-  #bar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 8px; }
+  #bar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 9px; }
   .slot {
-    width: 68px; height: 68px; border-radius: 10px; background: rgba(15, 26, 30, 0.74);
+    width: 70px; height: 72px; border-radius: 11px; background: rgba(12, 22, 26, 0.8);
     border: 2px solid rgba(255, 246, 210, 0.18); display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: #d9e6d6;
+    align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #d9e6d6;
     position: relative;
   }
-  .slot.active { border-color: #ffd98a; background: rgba(64, 80, 46, 0.9); }
-  .swatch { width: 26px; height: 26px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, 0.35); }
-  .slot .key { position: absolute; top: 3px; left: 6px; font-size: 9px; opacity: 0.6; }
-  .slot .count { position: absolute; bottom: 2px; right: 6px; font-size: 11px; font-weight: 700; color: #ffd98a; }
+  .slot.active { border-color: #ffd98a; background: rgba(64, 80, 46, 0.92); box-shadow: 0 0 0 2px rgba(255, 217, 138, 0.25); }
+  .swatch { width: 27px; height: 27px; border-radius: 7px; border: 1px solid rgba(0, 0, 0, 0.4); }
+  .slot .key { position: absolute; top: 3px; left: 7px; font-size: 9px; opacity: 0.65; }
+  .slot .count { position: absolute; bottom: 2px; right: 7px; font-size: 12px; font-weight: 700; color: #ffd98a; }
 
-  #hint { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); font-size: 12px; letter-spacing: 0.04em; color: rgba(244, 241, 230, 0.75); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+  #hint { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); font-size: 12px; letter-spacing: 0.04em; color: rgba(244, 241, 230, 0.78); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65); white-space: nowrap; }
 
   #toast {
-    position: absolute; left: 50%; bottom: 130px; transform: translateX(-50%);
-    font-size: 15px; font-weight: 700; color: #ffe9b6; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    position: absolute; left: 50%; bottom: 136px; transform: translateX(-50%);
+    font-size: 15px; font-weight: 700; color: #ffe9b6; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
     opacity: 0; transition: opacity 220ms ease;
   }
   #toast.show { opacity: 1; }
 
   #resume {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    background: rgba(12, 22, 26, 0.86); border: 1px solid rgba(255, 246, 210, 0.3);
+    background: rgba(12, 22, 26, 0.88); border: 1px solid rgba(255, 246, 210, 0.3);
     border-radius: 12px; padding: 12px 20px; font-size: 14px; color: #f4f1e6;
   }
 
+  /* ---------------------------------------------------------------- frost veil */
+  #frost {
+    position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0;
+    transition: opacity 1.1s ease;
+    background:
+      radial-gradient(90% 60% at 50% 118%, rgba(196, 230, 248, 0.3), transparent 68%),
+      radial-gradient(55% 42% at -2% -4%, rgba(226, 244, 255, 0.46), transparent 72%),
+      radial-gradient(55% 42% at 102% -4%, rgba(226, 244, 255, 0.46), transparent 72%),
+      radial-gradient(80% 45% at 8% 104%, rgba(214, 238, 252, 0.34), transparent 72%),
+      radial-gradient(80% 45% at 92% 104%, rgba(214, 238, 252, 0.34), transparent 72%);
+    box-shadow: inset 0 0 150px 46px rgba(210, 235, 250, 0.28);
+  }
+  #frost.show { opacity: 1; }
+
+  /* ---------------------------------------------------------------- full-screen panels */
   .panel {
-    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 12px; text-align: center; padding: 24px;
-    background: radial-gradient(circle at 50% 36%, rgba(12, 26, 28, 0.28), rgba(6, 10, 16, 0.86) 72%);
+    background: radial-gradient(circle at 50% 38%, rgba(12, 26, 28, 0.24), rgba(6, 10, 16, 0.84) 74%);
   }
   .panel h1 { margin: 0; font-size: clamp(44px, 8vw, 96px); line-height: 0.95; letter-spacing: 0.01em; color: #fff3cf; text-shadow: 0 8px 34px rgba(0, 0, 0, 0.6); }
   .panel h2 { margin: 0; font-size: 13px; letter-spacing: 0.32em; text-transform: uppercase; color: #9fd2b4; }
   .panel p { margin: 0; max-width: 580px; line-height: 1.55; color: #dfe8dc; font-size: 15px; }
-  .panel .keys { font-size: 13px; color: #a9c6b0; }
-  .panel .lead { font-size: 17px; color: #eef3e8; }
+  .panel .keys {
+    font-size: 13px; color: #b7d2bf; background: rgba(6, 12, 18, 0.42);
+    border-radius: 999px; padding: 5px 16px;
+  }
+  .panel .lead { font-size: 19px; color: #f2f7ec; max-width: 680px; }
+
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+  .chips span {
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #dcefdc;
+    background: rgba(16, 30, 26, 0.7); border: 1px solid rgba(160, 210, 150, 0.35);
+    border-radius: 999px; padding: 6px 13px;
+  }
+  .chips span.cold { color: #d8f2ff; border-color: rgba(160, 220, 255, 0.5); }
+  .chips span.warm { color: #ffd9ea; border-color: rgba(255, 170, 210, 0.5); }
+
   button.start, button.restart {
-    margin-top: 8px; padding: 14px 46px; font-family: inherit; font-size: 20px; font-weight: 700;
+    margin-top: 10px; padding: 15px 50px; font-family: inherit; font-size: 21px; font-weight: 700;
     letter-spacing: 0.06em; color: #18240f; background: #ffd98a; border: none; border-radius: 999px;
-    cursor: pointer; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+    cursor: pointer; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   }
   button.start:hover, button.restart:hover { background: #ffe9b6; }
   button.start:focus-visible, button.restart:focus-visible { outline: 3px solid #9fd2b4; outline-offset: 3px; }
-  .panel small { color: #86a293; font-size: 12px; letter-spacing: 0.04em; }
+  .panel small { color: #8fae9c; font-size: 12px; letter-spacing: 0.05em; }
+
   .scorecard {
-    display: flex; gap: 26px; margin: 6px 0 2px; background: rgba(10, 20, 24, 0.6);
-    border: 1px solid rgba(255, 246, 210, 0.18); border-radius: 14px; padding: 14px 26px;
+    display: flex; gap: 28px; margin: 4px 0 2px; background: rgba(8, 18, 24, 0.68);
+    border: 1px solid rgba(255, 246, 210, 0.2); border-radius: 14px; padding: 14px 28px;
   }
   .scorecard div { display: flex; flex-direction: column; gap: 2px; }
   .scorecard span:first-child { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #a9c6b0; }
-  .scorecard span:last-child { font-size: 24px; font-weight: 700; color: #fff6d2; }
-  #night h1 { color: #dbe9ff; }
-  #night { background: radial-gradient(circle at 50% 30%, rgba(26, 36, 60, 0.7), rgba(5, 8, 16, 0.95)); }
+  .scorecard span:last-child { font-size: 25px; font-weight: 700; color: #fff6d2; }
+
+  /* The title sits at the top and melts into the island, so the vale itself carries the picture. */
+  #title {
+    justify-content: flex-start; padding-top: clamp(18px, 4.5vh, 46px);
+    background: linear-gradient(180deg,
+      rgba(4, 9, 16, 0.88) 0%, rgba(4, 9, 16, 0.6) 20%, rgba(4, 9, 16, 0.16) 42%,
+      rgba(4, 9, 16, 0) 60%, rgba(4, 9, 16, 0.34) 100%);
+  }
+  #title h1 { font-size: clamp(44px, 7vw, 86px); }
+  #title .lead { font-size: 18px; }
+  #title .chips { margin-top: 0; }
+
+  /* The night screen sits to the left so the frozen garden stays in view. */
+  #night {
+    align-items: flex-start; text-align: left; padding-left: 6vw; gap: 8px;
+    background: linear-gradient(100deg, rgba(4, 9, 18, 0.94) 0%, rgba(5, 11, 20, 0.82) 42%, rgba(6, 14, 24, 0.16) 78%);
+  }
+  #night h1 { color: #e8f3ff; }
+  #night .eyebrow { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: #9fd2e8; margin-top: 12px; }
+  #night .bigscore { display: flex; align-items: baseline; gap: 12px; }
+  #night .bigscore span#final-score { font-size: clamp(60px, 9vw, 104px); font-weight: 700; line-height: 1; color: #ffffff; text-shadow: 0 8px 40px rgba(110, 190, 255, 0.5); }
+  #night .bigscore span.pts { font-size: 20px; letter-spacing: 0.2em; text-transform: uppercase; color: #a9d9f2; }
+  #night p.lead { max-width: 520px; }
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="Seedfall Vale: a floating voxel island where broken blocks drop seeds that grow a garden before the frost"></canvas>
 
 <div id="hud" class="hidden">
+  <div id="goal"><b>Goal</b>Grow the best garden before the night frost at 3:00</div>
   <div id="stats">
-    <div class="stat"><span class="label">Seeds</span><span class="value" id="seeds">0</span></div>
-    <div class="stat"><span class="label">Placed</span><span class="value" id="placed">0</span></div>
-    <div class="stat"><span class="label">Garden</span><span class="value" id="value">0</span></div>
-    <div class="stat" id="clock"><span class="label">Until frost</span><span class="value" id="time">3:00</span></div>
+    <div class="stat"><span class="label">Seeds</span><span class="value" id="seeds">6</span><span class="sub">break blocks</span></div>
+    <div class="stat garden"><span class="label">Garden value</span><span class="value" id="value">0</span><span class="sub" id="garden-sub">plant a seed</span></div>
+    <div class="stat" id="clock"><span class="label">Frost in</span><span class="value" id="time">3:00</span><span class="sub">shelter blooms</span></div>
   </div>
   <div id="warn" class="hidden"></div>
   <div id="crosshair"></div>
@@ -109,10 +177,18 @@
   <div id="hint">LMB break &middot; RMB build or plant &middot; 1-4 choose</div>
 </div>
 
+<div id="frost" class="hidden"></div>
+
 <div id="title" class="panel">
-  <h2>a floating garden</h2>
+  <h2>a floating voxel garden</h2>
   <h1>Seedfall Vale</h1>
-  <p class="lead">Break the island and it gives you seeds. Plant them in soil and they grow into blocks, trees and blooms &mdash; but the frost comes in three minutes, and only a garden sheltered by leaves survives it.</p>
+  <p class="lead">Grow the best garden before the night frost at 3:00.</p>
+  <div class="chips">
+    <span>Mine seeds</span>
+    <span>Plant in soil</span>
+    <span class="warm">Sheltered blooms glow</span>
+    <span class="cold">Frost takes the rest</span>
+  </div>
   <button class="start" id="start">Start</button>
   <p class="keys">WASD move &middot; mouse look &middot; LMB break &middot; RMB build or plant &middot; 1-4 hotbar</p>
   <small id="best-title"></small>
@@ -120,10 +196,12 @@
 
 <div id="night" class="panel hidden">
   <h2>the frost came</h2>
-  <h1 id="final-score">0</h1>
+  <p class="eyebrow">Garden value at nightfall</p>
+  <div class="bigscore"><span id="final-score">0</span><span class="pts">pts</span></div>
   <p class="lead" id="final-word">Your garden's value when night fell.</p>
   <div class="scorecard">
     <div><span>Trees</span><span id="final-trees">0</span></div>
+    <div><span>Bushes</span><span id="final-bushes">0</span></div>
     <div><span>Blooms sheltered</span><span id="final-sheltered">0</span></div>
     <div><span>Blooms withered</span><span id="final-withered">0</span></div>
     <div><span>Blocks placed</span><span id="final-placed">0</span></div>

@@ -30,6 +30,11 @@ export function createInput(canvas) {
     keys.clear();
     state.mine = false;
     state.place = false;
+    // Drop any half-turned look and any queued hotbar press: a lost window should not kick the view.
+    state.look.x = 0;
+    state.look.y = 0;
+    state.wheel = 0;
+    state.slotPending = -1;
   });
 
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -62,6 +67,8 @@ export function createInput(canvas) {
     if (!state.locked) {
       state.mine = false;
       state.place = false;
+      state.look.x = 0;
+      state.look.y = 0;
     }
     state.onLockChange?.(state.locked);
   });

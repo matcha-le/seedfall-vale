@@ -1,7 +1,7 @@
 // What the crosshair is on. A voxel walk (Amanatides and Woo) steps from cell to cell along the view
 // ray and stops at the first solid block, reporting the face it was hit on so a block can be placed
 // against it rather than inside it.
-import { AIR } from './config.js';
+import { AIR, FROST } from './config.js';
 
 /**
  * The first solid block within `reach` of `origin` along `dir`, as
@@ -62,8 +62,10 @@ export function pickVoxel(world, origin, dir, reach) {
     if (world.solid(x, y, z)) {
       return { x, y, z, nx, ny, nz, place: { x: x + nx, y: y + ny, z: z + nz } };
     }
-    if (world.get(x, y, z) !== AIR && world.inside(x, y, z)) {
+    const id = world.get(x, y, z);
+    if (id !== AIR && world.inside(x, y, z) && id !== FROST) {
       // A plant tuft is not solid enough to stand on, but it is not worth looking through either.
+      // Frost is the exception: it is old snow on bare soil, and a seed can go straight through it.
       return { x, y, z, nx, ny, nz, place: { x: x + nx, y: y + ny, z: z + nz } };
     }
   }

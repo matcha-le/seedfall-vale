@@ -1,7 +1,8 @@
-// The page's own voice: the four counters, the hotbar, the warning line, the little message that
-// pops when something happens, and the title and nightfall screens. It reads the game's numbers and
+// The page's own voice: the three counters that matter (seeds, garden value, frost clock), the line
+// that says what the garden still needs, the hotbar, the little message that pops when something
+// happens, the frost veil, and the title and nightfall screens. It reads the game's numbers and
 // writes them into the DOM; it never changes a value of its own.
-import { BEST_KEY, BLOCKS, HOTBAR } from './config.js';
+import { BEST_KEY, BLOCKS, HOTBAR, VALUE } from './config.js';
 
 export function createHud() {
   const byId = (id) => document.getElementById(id);
@@ -9,13 +10,15 @@ export function createHud() {
     hud: byId('hud'),
     title: byId('title'),
     night: byId('night'),
+    frost: byId('frost'),
     start: byId('start'),
     restart: byId('restart'),
     bar: byId('bar'),
     seeds: byId('seeds'),
-    placed: byId('placed'),
     value: byId('value'),
+    gardenSub: byId('garden-sub'),
     time: byId('time'),
+    clock: byId('clock'),
     warn: byId('warn'),
     toast: byId('toast'),
     resume: byId('resume'),
@@ -23,6 +26,7 @@ export function createHud() {
     finalScore: byId('final-score'),
     finalWord: byId('final-word'),
     finalTrees: byId('final-trees'),
+    finalBushes: byId('final-bushes'),
     finalSheltered: byId('final-sheltered'),
     finalWithered: byId('final-withered'),
     finalPlaced: byId('final-placed'),
@@ -35,7 +39,7 @@ export function createHud() {
     slot.className = 'slot';
     const swatch = document.createElement('div');
     swatch.className = 'swatch';
-    swatch.style.background = item.block < 0 ? BLOCKS[6].top : BLOCKS[item.block].top;
+    swatch.style.background = item.block < 0 ? BLOCKS[11].top : BLOCKS[item.block].top;
     const label = document.createElement('div');
     label.textContent = item.label;
     const key = document.createElement('div');
@@ -66,7 +70,8 @@ export function createHud() {
   }
 
   function recordBest(score) {
-    if (score <= best()) return false;
+    const before = best();
+    if (score <= before) return false;
     try {
       window.localStorage.setItem(BEST_KEY, String(score));
     } catch {
@@ -78,10 +83,18 @@ export function createHud() {
   /** Bring every number on screen up to date with the run. */
   function update(run) {
     setText(dom.seeds, 'seeds', run.seeds);
-    setText(dom.placed, 'placed', run.placed);
-    setText(dom.value, 'value', run.value);
+    setText(dom.value, 'value', run.value.toLocaleString('en-US'));
     const left = Math.max(0, Math.ceil(run.time));
     setText(dom.time, 'time', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
+    dom.clock.classList.toggle('urgent', left <= 20 && run.mode !== 'night');
+
+    // A one-line read of the garden as it stands.
+    const plants = [];
+    if (run.trees > 0) plants.push(`${run.trees} tree${run.trees === 1 ? '' : 's'}`);
+    if (run.bushes > 0) plants.push(`${run.bushes} bush${run.bushes === 1 ? '' : 'es'}`);
+    if (run.sheltered > 0) plants.push(`${run.sheltered} sheltered`);
+    if (run.growing > 0) plants.push(`${run.growing} growing`);
+    setText(dom.gardenSub, 'gardenSub', plants.length === 0 ? 'plant a seed' : plants.join(' · '));
 
     if (shown.slot !== run.slot) {
       slots.forEach((entry, index) => entry.slot.classList.toggle('active', index === run.slot));
@@ -96,9 +109,13 @@ export function createHud() {
 
     // The frost line: what nightfall would take from the garden as it stands right now.
     let warning = '';
-    if (run.atRisk > 0) warning = `${run.atRisk} bloom${run.atRisk === 1 ? '' : 's'} will not survive the frost: grow leaves over them`;
-    else if (run.growing > 0) warning = `${run.growing} seed${run.growing === 1 ? '' : 's'} growing`;
-    else if (run.sheltered > 0) warning = `${run.sheltered} bloom${run.sheltered === 1 ? '' : 's'} sheltered under leaves`;
+    if (run.atRisk > 0) {
+      warning = `${run.atRisk} bloom${run.atRisk === 1 ? '' : 's'} would freeze — grow leaves above for shelter`;
+    } else if (run.growing > 0) {
+      warning = `${run.growing} seed${run.growing === 1 ? '' : 's'} growing…`;
+    } else if (run.sheltered > 0) {
+      warning = `${run.sheltered} bloom${run.sheltered === 1 ? '' : 's'} safe under leaves`;
+    }
     if (shown.warning !== warning) {
       dom.warn.textContent = warning;
       dom.warn.classList.toggle('hidden', warning === '');
@@ -116,11 +133,19 @@ export function createHud() {
     toastTimer = window.setTimeout(() => dom.toast.classList.remove('show'), 1700);
   }
 
+  /** Show or hide the frost veil that creeps in over the view at nightfall. */
+  function setFrost(visible) {
+    dom.frost.classList.toggle('show', visible);
+    dom.frost.classList.toggle('hidden', !visible);
+  }
+
   function showTitle(isBest) {
     dom.title.classList.remove('hidden');
     dom.hud.classList.add('hidden');
     dom.night.classList.add('hidden');
     dom.resume.classList.add('hidden');
+    dom.frost.classList.remove('show');
+    dom.frost.classList.add('hidden');
     dom.bestTitle.textContent = isBest > 0 ? `Best garden so far: ${isBest}` : '';
   }
 
@@ -128,6 +153,8 @@ export function createHud() {
     dom.title.classList.add('hidden');
     dom.night.classList.add('hidden');
     dom.hud.classList.remove('hidden');
+    dom.frost.classList.remove('show');
+    dom.frost.classList.add('hidden');
   }
 
   function showNight(run, isBest) {
@@ -136,16 +163,16 @@ export function createHud() {
     dom.resume.classList.add('hidden');
     dom.finalScore.textContent = String(run.score);
     dom.finalTrees.textContent = String(run.trees);
+    dom.finalBushes.textContent = String(run.bushes);
     dom.finalSheltered.textContent = String(run.sheltered);
     dom.finalWithered.textContent = String(run.withered);
     dom.finalPlaced.textContent = String(run.placed);
-    const total = run.sheltered + run.withered;
     dom.finalWord.textContent =
-      total === 0
-        ? 'No blooms stood when the frost came. Trees alone keep the vale.'
+      run.score === 0
+        ? 'The frost took the whole garden. Plant hardy trees first, then blooms in their shade.'
         : run.withered === 0
-          ? 'Every bloom stood under leaves. A garden worth keeping.'
-          : `${run.withered} bloom${run.withered === 1 ? '' : 's'} withered without shelter.`;
+          ? `Every bloom stood under leaves. Each nightbloom paid ${VALUE.nightbloom} points of shelter.`
+          : `${run.withered} bloom${run.withered === 1 ? '' : 's'} withered without shelter. Flowers under leaves are worth ${VALUE.nightbloom}.`;
     dom.bestNight.textContent = isBest ? 'A new best garden.' : best() > 0 ? `Best garden so far: ${best()}` : '';
   }
 
@@ -153,5 +180,5 @@ export function createHud() {
     dom.resume.classList.toggle('hidden', locked || !playing);
   }
 
-  return { dom, update, toast, showTitle, startPlaying, showNight, setLocked, recordBest, best };
+  return { dom, update, toast, setFrost, showTitle, startPlaying, showNight, setLocked, recordBest, best };
 }

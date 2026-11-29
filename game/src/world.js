@@ -40,20 +40,20 @@ export function createWorld(random) {
   }
 
   /**
-   * Raise a tree with its trunk's first block at (x, baseY, z): a narrow trunk, a rounded crown that
-   * spreads at the top, and one leaf at the tip. Leaves only fill empty cells, so crowns can merge.
+   * Raise a tree with its trunk's first block at (x, baseY, z): a narrow trunk and a broad crown of
+   * leaves three layers deep, widest in the middle, so the shade underneath is a real place to plant.
+   * Leaves only fill empty cells, so two crowns can merge into one long arbour.
    */
   function buildTree(x, baseY, z, trunk) {
     for (let i = 0; i < trunk; i += 1) set(x, baseY + i, z, BARK);
     const crownY = baseY + trunk;
     for (let dy = 0; dy <= 2; dy += 1) {
-      const r = dy === 0 ? 1 : dy === 1 ? 1 : 0;
-      for (let dz = -r; dz <= r; dz += 1) {
-        for (let dx = -r; dx <= r; dx += 1) {
-          // Widest ring first, then a rounded one with the corners off, then a single leaf at the tip.
-          if (dy === 1 && Math.abs(dx) === 1 && Math.abs(dz) === 1) continue;
-          const cell = get(x + dx, crownY + dy, z + dz);
-          if (cell === AIR) set(x + dx, crownY + dy, z + dz, CANOPY);
+      const reach = dy === 1 ? 2 : 1;
+      for (let dz = -reach; dz <= reach; dz += 1) {
+        for (let dx = -reach; dx <= reach; dx += 1) {
+          // Rounded, not square: the four sharp corners of every layer are left open to the sky.
+          if (Math.abs(dx) === reach && Math.abs(dz) === reach) continue;
+          if (get(x + dx, crownY + dy, z + dz) === AIR) set(x + dx, crownY + dy, z + dz, CANOPY);
         }
       }
     }
@@ -134,8 +134,8 @@ export function createWorld(random) {
       for (let dz = -1; dz <= 1; dz += 1) {
         for (let dx = -1; dx <= 1; dx += 1) {
           if (random() < 0.35) continue;
-          const cell = topAt(x + dx, z + dz);
-          if (cell >= 0 && Math.abs(cell - y) < 2) set(x + dx, cell, z + dz, STONE);
+          const cellTop = topAt(x + dx, z + dz);
+          if (cellTop >= 0 && Math.abs(cellTop - y) < 2) set(x + dx, cellTop, z + dz, STONE);
         }
       }
     }

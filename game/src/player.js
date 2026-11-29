@@ -17,6 +17,20 @@ export function createPlayer(spawn) {
   };
 }
 
+/** Stand a body on a fresh spawn: no leftover speed, facing the way the spawn asks. */
+export function resetBody(player, spawn) {
+  player.x = spawn.x;
+  player.y = spawn.y;
+  player.z = spawn.z;
+  player.vx = 0;
+  player.vy = 0;
+  player.vz = 0;
+  player.yaw = spawn.yaw;
+  player.pitch = 0;
+  player.onGround = false;
+  player.walk = 0;
+}
+
 /** Whether the player's box would overlap a solid block with its feet at (x, y, z). */
 function blocked(world, x, y, z) {
   const r = PLAYER.radius;
@@ -96,6 +110,7 @@ export function stepPlayer(player, world, dt, controls) {
     player.y = nextY;
   }
 
+  // The stride counter: distance walked, which the camera turns into a soft step bob.
   player.walk += Math.hypot(player.vx, player.vz) * dt * (player.onGround ? 1 : 0.2);
   return player.y > -24;
 }

@@ -1,5 +1,6 @@
 // The vale's voice: short WebAudio bleeps made on the spot, no sound files and nothing copied. One
-// oscillator and one envelope per sound, quiet enough to leave on.
+// oscillator and one envelope per sound, quiet enough to leave on. The chime is the reward: it rings
+// only when a seed has finished growing into something worth keeping.
 
 export function createAudio() {
   let context = null;
@@ -49,6 +50,15 @@ export function createAudio() {
       tone(520, 0.1, { type: 'sine', gain: 0.1, slide: 180 });
       tone(780, 0.12, { type: 'sine', gain: 0.06, delay: 0.06 });
     },
+    /** A seed has finished growing: a tree or bush is a low triad, a bloom a bright one. */
+    chime(kind = 'tree') {
+      if (kind === 'tree' || kind === 'bush') {
+        [523, 659, 784].forEach((note, index) => tone(note, 0.34, { type: 'sine', gain: 0.1, delay: index * 0.07 }));
+        tone(1046, 0.3, { type: 'triangle', gain: 0.05, delay: 0.16 });
+      } else {
+        [784, 1046, 1318].forEach((note, index) => tone(note, 0.28, { type: 'sine', gain: 0.085, delay: index * 0.06 }));
+      }
+    },
     grow() {
       tone(660, 0.1, { type: 'sine', gain: 0.08 });
       tone(990, 0.16, { type: 'sine', gain: 0.07, delay: 0.08 });
@@ -62,9 +72,11 @@ export function createAudio() {
     start() {
       [392, 494, 587].forEach((note, index) => tone(note, 0.16, { type: 'sine', gain: 0.09, delay: index * 0.09 }));
     },
+    /** The frost: a long fall, an icy shimmer, and a low bed under it. */
     frost() {
-      tone(420, 0.9, { type: 'sine', gain: 0.1, slide: -300 });
-      tone(210, 1.1, { type: 'triangle', gain: 0.07, slide: -120, delay: 0.08 });
+      tone(520, 1.4, { type: 'sine', gain: 0.09, slide: -420 });
+      tone(1180, 0.5, { type: 'sine', gain: 0.04, delay: 0.12, slide: -380 });
+      tone(150, 1.6, { type: 'triangle', gain: 0.07, slide: -70 });
     },
   };
 }
